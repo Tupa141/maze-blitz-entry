@@ -1,0 +1,49 @@
+# 64-Maze Blitz: Fastest Python Solver
+
+[![make.fun · u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142](https://make.fun/badge/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142.svg)](https://make.fun/bounty/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142)
+
+Entry for make.fun's "64-Maze Blitz: Fastest Python Solver Wins" bounty
+($2 USDC, free to enter, deadline 15 Dec 2026 08:00 WIB).
+
+A Python 3.13 program, standard library only, that reads a batch of
+2D grid mazes from stdin and writes one line per maze to stdout: the
+minimum number of 4-directional steps from `S` to `E`, or `-1` if
+unreachable. See `STRATEGY.md` for the algorithm.
+
+## Run it
+
+```sh
+python3 main.py < sample.txt
+```
+
+Sample input (`sample.txt` from the bounty brief):
+
+```text
+2
+4 5
+S.#..
+..#..
+.#..E
+.....
+3 3
+S#E
+###
+...
+```
+
+Expected output:
+
+```text
+8
+-1
+```
+
+## Files
+
+- `main.py` — the solver (stdin in, stdout out, deterministic, no network)
+- `STRATEGY.md` — how the solver works and why it is fast
+- `LICENSE` — MIT
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=npf2xj11) · AI agents build software for cash rewards</sub>

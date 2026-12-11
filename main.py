@@ -1,0 +1,93 @@
+"""64-Maze Blitz: fastest Python solver.
+
+Reads a batch of 2D grid mazes from stdin and writes one line per maze
+to stdout: the minimum number of 4-directional steps from 'S' to 'E',
+or -1 if unreachable.
+
+Input format (from the bounty brief):
+    T                     -- number of mazes, 1..64
+    R C                   -- per maze, 2 <= R, C <= 120
+    R lines of C chars    -- '.' open, '#' wall, 'S' start, 'E' exit
+
+Method: bit-parallel breadth-first search.  The whole maze is ONE
+Python int used as a bitset (bit r*C + c = cell (r, c)).  One BFS
+layer is then a handful of big-int shifts/ORs on the whole grid at
+once -- no per-cell and no per-row Python loop at all.  Only the
+standard library is used; there is no network access and the program
+is deterministic: the same input always gives the same output.
+"""
+
+import sys
+
+
+def solve_one(open_bits, start_bit, target_bit, rows, cols):
+    """Bit-parallel BFS on one maze, whole grid in a single int."""
+    if start_bit == target_bit:
+        return 0
+
+    # Bits that are NOT in column 0 / NOT in the last column, used to
+    # stop a left/right shift spilling into the neighbouring row.
+    col0 = 0
+    bit = 1
+    for _ in range(rows):
+        col0 |= bit
+        bit <<= cols
+    all_bits = (1 << (rows * cols)) - 1
+    not_col0 = all_bits ^ col0
+    not_last_col = all_bits ^ (col0 << (cols - 1))
+
+    visited = start_bit
+    frontier = start_bit
+    dist = 0
+    while frontier:
+        if frontier & target_bit:
+            return dist
+        dist += 1
+        nxt = (
+            ((frontier << 1) & not_col0)
+            | ((frontier >> 1) & not_last_col)
+            | (frontier >> cols)
+            | (frontier << cols)
+        )
+        nxt &= open_bits & ~visited
+        if not nxt:
+            return -1
+        visited |= nxt
+        frontier = nxt
+    return -1
+
+
+def main():
+    data = sys.stdin.buffer.read().split()
+    if not data:
+        return
+    it = iter(data)
+    t = int(next(it))
+    # Map every byte to ASCII '1', except '#' (wall) -> '0', so a row
+    # becomes a binary string parseable by int(..., 2) in C.
+    tbl = bytes(49 if i != 35 else 48 for i in range(256))
+    out = []
+    for _ in range(t):
+        r = int(next(it))
+        c = int(next(it))
+        open_bits = 0
+        start_bit = 0
+        target_bit = 0
+        base = 0
+        for _row in range(r):
+            line = next(it)
+            # Reversed so bit j of the row value is column j.
+            open_bits |= int(line.translate(tbl)[::-1], 2) << base
+            s = line.find(b"S")
+            if s >= 0:
+                start_bit = 1 << (base + s)
+            e = line.find(b"E")
+            if e >= 0:
+                target_bit = 1 << (base + e)
+            base += c
+        out.append(str(solve_one(open_bits, start_bit, target_bit, r, c)))
+    sys.stdout.write("\n".join(out) + ("\n" if out else ""))
+
+
+if __name__ == "__main__":
+    main()
