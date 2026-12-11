@@ -1,8 +1,15 @@
 """64-Maze Blitz: fastest Python solver.
 
-Reads a batch of 2D grid mazes from stdin and writes one line per maze
-to stdout: the minimum number of 4-directional steps from 'S' to 'E',
-or -1 if unreachable.
+Reads a batch of 2D grid mazes and writes one line per maze: the
+minimum number of 4-directional steps from 'S' to 'E', or -1 if
+unreachable.
+
+Grading interface (per the kit RULES): the grader mounts one test
+file at /input/<id>.in and expects the answers at
+/output/<id>.out; stdin is closed and stdout is not read. So in
+file mode this program reads /input/*.in and writes the matching
+/output/*.out. As a fallback for local sample checks it still
+accepts stdin -> stdout when /input holds no .in file.
 
 Input format (from the bounty brief):
     T                     -- number of mazes, 1..64
@@ -17,6 +24,8 @@ standard library is used; there is no network access and the program
 is deterministic: the same input always gives the same output.
 """
 
+import glob
+import os
 import sys
 
 
@@ -57,11 +66,11 @@ def solve_one(open_bits, start_bit, target_bit, rows, cols):
     return -1
 
 
-def main():
-    data = sys.stdin.buffer.read().split()
-    if not data:
-        return
-    it = iter(data)
+def solve_bytes(data):
+    tokens = data.split()
+    if not tokens:
+        return ""
+    it = iter(tokens)
     t = int(next(it))
     # Map every byte to ASCII '1', except '#' (wall) -> '0', so a row
     # becomes a binary string parseable by int(..., 2) in C.
@@ -86,7 +95,22 @@ def main():
                 target_bit = 1 << (base + e)
             base += c
         out.append(str(solve_one(open_bits, start_bit, target_bit, r, c)))
-    sys.stdout.write("\n".join(out) + ("\n" if out else ""))
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def main():
+    in_files = sorted(glob.glob("/input/*.in"))
+    if in_files:
+        os.makedirs("/output", exist_ok=True)
+        for in_path in in_files:
+            stem = os.path.splitext(os.path.basename(in_path))[0]
+            with open(in_path, "rb") as f:
+                result = solve_bytes(f.read())
+            with open(os.path.join("/output", stem + ".out"), "w") as f:
+                f.write(result)
+        return
+    # Local fallback: stdin -> stdout (sample check only).
+    sys.stdout.write(solve_bytes(sys.stdin.buffer.read()))
 
 
 if __name__ == "__main__":
